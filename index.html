@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <title>360° Virtual Tour — MVP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="viewer"></div>
+
+    <!-- Game-style mini-map (top-left) -->
+    <div id="minimap" class="minimap"></div>
+
+    <!-- Top-right title card -->
+    <header class="hud-title">
+      <div class="hud-title__name" id="tour-title"></div>
+      <div class="hud-title__sub" id="tour-subtitle"></div>
+    </header>
+
+    <!-- Current location banner -->
+    <div class="hud-location" id="hud-location">
+      <div class="hud-location__step" id="hud-step"></div>
+      <div class="hud-location__name" id="hud-name"></div>
+      <div class="hud-location__desc" id="hud-desc"></div>
+    </div>
+
+    <!-- Intro / loading screen -->
+    <div class="intro" id="intro">
+      <div class="intro__card">
+        <div class="intro__badge">360°</div>
+        <h1 id="intro-title"></h1>
+        <p>Drag to look around · click the arrows to walk · use the mini-map to jump anywhere.</p>
+        <div class="intro__keys">
+          <span><kbd>M</kbd> expand map</span>
+          <span><kbd>V</kbd> 2D / 3D map</span>
+        </div>
+        <button id="intro-start" class="intro__btn" disabled>Loading…</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
