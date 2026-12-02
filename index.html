@@ -17,8 +17,9 @@
 
     <!--
       Link previews (WhatsApp, LinkedIn, Facebook, X, Telegram, iMessage...).
-      These apps need ABSOLUTE https:// URLs: set VITE_SITE_URL in .env.production
-      to the live address (e.g. https://tour.quip.com) before building.
+      These apps need ABSOLUTE https:// URLs. On Vercel the address is filled in
+      automatically (see vite.config.js); for a custom domain set VITE_SITE_URL
+      in .env.production. Image: public/og-share.png (1200 × 630, from og-image.png).
     -->
     <link rel="canonical" href="%VITE_SITE_URL%/" />
     <meta property="og:type" content="website" />
@@ -26,8 +27,8 @@
     <meta property="og:url" content="%VITE_SITE_URL%/" />
     <meta property="og:title" content="QUIP 360 Virtual Tour" />
     <meta property="og:description" content="An immersive 360° virtual tour with a live 3D floor plan, by QUIP." />
-    <meta property="og:image" content="%VITE_SITE_URL%/icons/og-image.png" />
-    <meta property="og:image:secure_url" content="%VITE_SITE_URL%/icons/og-image.png" />
+    <meta property="og:image" content="%VITE_SITE_URL%/og-share.png" />
+    <meta property="og:image:secure_url" content="%VITE_SITE_URL%/og-share.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -35,7 +36,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="QUIP 360 Virtual Tour" />
     <meta name="twitter:description" content="An immersive 360° virtual tour with a live 3D floor plan, by QUIP." />
-    <meta name="twitter:image" content="%VITE_SITE_URL%/icons/og-image.png" />
+    <meta name="twitter:image" content="%VITE_SITE_URL%/og-share.png" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link

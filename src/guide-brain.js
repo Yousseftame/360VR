@@ -148,6 +148,7 @@ const INTENTS = {
   thanks: ['thanks', 'thank you', 'thx', 'great', 'awesome', 'danke', 'شكرا', 'تسلم'],
   help: ['help', 'what can you do', 'what can i ask', 'options', 'hilfe', 'ساعدني', 'مساعده'],
   where: ['where am i', 'what is this', 'whats this', 'this room', 'this place', 'tell me about here', 'describe', 'what am i looking at', 'wo bin ich', 'اين انا', 'وين انا', 'ما هذا'],
+  timeline: ['construction', 'progress', 'timeline', 'before and after', 'before after', 'how it was built', 'building stages', 'stages', 'under construction', 'site progress', 'baufortschritt', 'مراحل البناء', 'مراحل الانشاء', 'الانشاء', 'تقدم العمل'],
   cinema: ['surprise', 'surprise me', 'give me a tour', 'show me around', 'grand tour', 'full tour', 'tour', 'movie', 'film', 'cinematic', 'play', 'autopilot', 'rundgang', 'جوله', 'فاجئني', 'فيلم'],
   surprise: ['impressive', 'beautiful', 'best', 'highlight', 'highlights', 'recommend', 'must see', 'favourite', 'favorite', 'coolest', 'اجمل', 'افضل'],
   next: ['next', 'continue', 'keep going', 'another place', 'next room', 'weiter', 'التالي', 'كمان'],
@@ -185,6 +186,13 @@ export function createBrain() {
       return { reply: faq.answer, action: faq.go ?? null, suggestions: faq.suggestions ?? ['Surprise me', 'What can you do?'] };
     }
     if (target) return goToTarget(target, currentNodeId);
+    if (is('timeline')) {
+      return {
+        reply: 'Here’s the construction timeline: slide through the stages to see this spot from bare structure to handover, or tap Compare for a before / after view.',
+        action: { timeline: true },
+        suggestions: ['Surprise me', 'Take me to the grand staircase'],
+      };
+    }
     if (is('cinema')) {
       return {
         reply: 'Sit back and enjoy: starting the cinematic tour 🎬 Tap the screen anytime to pause and look around.',

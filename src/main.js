@@ -18,6 +18,7 @@ import { onSplashDone } from './splash/SplashProvider.js';
 import { createIntroVideo } from './intro-video.js';
 import { createGuide } from './guide.js';
 import { createCinema } from './cinema.js';
+import { createProgress } from './progress.js';
 import { initUiScale, uiScale } from './ui-scale.js';
 
 // Interface scale for this screen size (big monitors / short laptop windows), set before any UI is built
@@ -375,6 +376,8 @@ const MENU_ICONS = {
   // speech bubble with an AI sparkle (smart guide)
   chatOn: `<path d="M6 4.5h12A2.5 2.5 0 0 1 20.5 7v8a2.5 2.5 0 0 1-2.5 2.5h-6.6L7.2 20.6a.5.5 0 0 1-.8-.4v-2.7H6A2.5 2.5 0 0 1 3.5 15V7A2.5 2.5 0 0 1 6 4.5Z"/><path d="M12 7.4c.3 1.6 1 2.3 2.6 2.6-1.6.3-2.3 1-2.6 2.6-.3-1.6-1-2.3-2.6-2.6 1.6-.3 2.3-1 2.6-2.6Z" fill="currentColor" stroke-width="1"/><circle cx="15.6" cy="13.4" r=".9" fill="currentColor" stroke="none"/>`,
   chatOff: `<path d="M6 4.5h12A2.5 2.5 0 0 1 20.5 7v8a2.5 2.5 0 0 1-2.5 2.5h-6.6L7.2 20.6a.5.5 0 0 1-.8-.4v-2.7H6A2.5 2.5 0 0 1 3.5 15V7A2.5 2.5 0 0 1 6 4.5Z"/><path d="M3 3l18 18"/>`,
+  // tower crane: construction progress timeline
+  progress: `<path d="M4.5 21h7"/><path d="M7 21V7M9 21V7"/><path d="M7 19.5l2-3-2-3 2-3-2-3" stroke-width="1.4"/><path d="M8 7V3.5"/><path d="M3 7h17.5"/><path d="M8 3.5L3.5 7M8 3.5L20.5 7" stroke-width="1.4"/><path d="M17 7v4.5"/><rect x="15.5" y="11.5" width="3" height="3" rx=".5"/>`,
   cinema: `<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.2v5.6l4.6-2.8z" fill="currentColor"/>`,
   website: `<circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>`,
 };
@@ -410,6 +413,7 @@ guideModal?.querySelectorAll('[data-guide-close]').forEach((el) =>
 
 const MENU_ITEMS = [
   { id: 'cinema', label: 'Cinematic tour', icon: MENU_ICONS.cinema },
+  { id: 'progress', label: 'Construction timeline', icon: MENU_ICONS.progress },
   { id: 'music', label: 'Mute music', icon: MENU_ICONS.musicOn },
   { id: 'spots', label: 'Hide spots', icon: MENU_ICONS.spotsOn },
   { id: 'map', label: 'Hide map', icon: MENU_ICONS.mapOn },
@@ -474,6 +478,7 @@ fabList?.addEventListener('click', (e) => {
     });
   } else if (id === 'map') {
     setMapHidden(!mapHidden);
+    mapChoice[layoutKey()] = mapHidden; // remember it for this layout
   } else if (id === 'chat') {
     chatHidden = !chatHidden;
     if (chatHidden) guide.setOpen(false);
@@ -487,6 +492,9 @@ fabList?.addEventListener('click', (e) => {
     viewer.toggleFullscreen();
   } else if (id === 'guide') {
     setGuideOpen(true);
+  } else if (id === 'progress') {
+    setMenuOpen(false);
+    progress.toggle();
   } else if (id === 'cinema') {
     startCinema();
   }
@@ -531,8 +539,19 @@ function setMapHidden(hidden) {
 
 // Phones: start with the floor plan hidden (it covers too much of a small screen);
 // the visitor can show it from the menu ("Show map"). Desktop is unchanged.
-const IS_PHONE = window.matchMedia('(max-width: 640px)').matches;
-if (IS_PHONE) setMapHidden(true);
+// Follows the screen size live (e.g. rotating a tablet, resizing a window, the
+// browser's device preview): phone layout -> hidden, desktop layout -> shown,
+// unless the visitor chose otherwise from the menu for that layout.
+// (phones held upright, and phones turned sideways: too short for the map)
+const phoneQuery = window.matchMedia('(max-width: 640px), (max-height: 500px)');
+const mapChoice = { phone: null, desktop: null }; // visitor's own choice per layout
+const layoutKey = () => (phoneQuery.matches ? 'phone' : 'desktop');
+const applyDefaultMap = () => {
+  const choice = mapChoice[layoutKey()];
+  setMapHidden(choice ?? phoneQuery.matches);
+};
+applyDefaultMap();
+phoneQuery.addEventListener('change', applyDefaultMap);
 
 function setMenuOpen(open) {
   if (!fabMenu || menuOpen === open) return;
@@ -596,6 +615,7 @@ const AUTO_ROTATE_ARRIVE_MS = 1600;
 
 let galleryOpen = false;
 let cinemaOn = false;
+let progressComparing = () => false; // set once the timeline exists (section 6)
 const autoRotate = (() => {
   let enabled = false;
   let active = false;
@@ -609,6 +629,7 @@ const autoRotate = (() => {
     !REDUCED_MOTION &&
     !introActive &&
     !cinemaOn &&
+    !progressComparing() &&
     !walking &&
     !galleryOpen &&
     !menuOpen &&
@@ -829,11 +850,13 @@ document.querySelectorAll('#dock [data-act]').forEach((btn) =>
   btn.addEventListener('click', () => DOCK_ACTIONS[btn.dataset.act]?.())
 );
 gallery.addEventListener('show-gallery', () => {
+  document.body.classList.add('gallery-open');
   galleryOpen = true;
   autoRotate.pause(0);
   $('dock').classList.add('gallery-open');
 });
 gallery.addEventListener('hide-gallery', () => {
+  document.body.classList.remove('gallery-open');
   galleryOpen = false;
   $('dock').classList.remove('gallery-open');
   autoRotate.scheduleResume(1500);
@@ -872,6 +895,10 @@ if (galleryTrack) {
 // ---------------------------------------------------------------------------
 const poiById = new Map(POIS.map((p) => [p.id, p]));
 async function guideNavigate(action) {
+  if (action.timeline) {
+    progress.open();
+    return;
+  }
   if (action.cinema) {
     setTimeout(startCinema, 900); // let the visitor read the reply first
     return;
@@ -899,6 +926,22 @@ const guide = createGuide({
 });
 closeChat = () => guide.setOpen(false);
 
+// Construction progress timeline (menu: "Construction timeline", or ask the guide)
+const progress = createProgress({
+  viewer,
+  tour,
+  nodes: NODES,
+  walkTo,
+  onChange: () => {
+    autoRotate.pause(0);
+    updateMenuItem('progress', {
+      label: progress?.isOpen() ? 'Close timeline' : 'Construction timeline',
+      active: !!progress?.isOpen(),
+    });
+  },
+});
+progressComparing = () => progress.isComparing();
+
 // Cinematic tour: the building as a short film (started by "Surprise me" or the menu)
 const cinema = createCinema({
   viewer,
@@ -908,6 +951,7 @@ const cinema = createCinema({
   walkTo,
   buildingName: TOUR.title,
   onStart: () => {
+    progress.close();
     cinemaOn = true;
     autoRotate.pause(0);
     guide.setOpen(false);
@@ -945,6 +989,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.key === 'v' || e.key === 'V') minimap.toggleMode();
   if (e.key === 'Escape') {
+    progress.close();
     setGuideOpen(false);
     setMenuOpen(false);
     minimap.setExpanded(false);
@@ -953,4 +998,4 @@ window.addEventListener('keydown', (e) => {
 });
 
 // handy for debugging in the browser console
-window.tourApp = { viewer, tour, minimap, walkTo, guide, cinema };
+window.tourApp = { viewer, tour, minimap, walkTo, guide, cinema, progress };

@@ -7,7 +7,7 @@
  *   - big screens (1440p, ultrawide, 4K): grows with the window, up to 2.4×
  *   - normal desktops / laptops: 1
  *   - short or narrow desktop windows: shrinks a little (never below 0.8)
- *     so nothing collides
+ *     so nothing collides; phones turned sideways (< 520px tall): down to 0.62
  *   - phones / small tablets (≤ 640px wide): 1 — they have their own layout
  */
 const DESIGN_W = 1920;
@@ -18,7 +18,8 @@ export function computeUiScale(w, h) {
   const up = Math.min(w / DESIGN_W, h / DESIGN_H);
   if (up > 1) return round(Math.min(up, 2.4));
   const down = Math.min(1, h / 760, w / 1180);
-  return round(Math.max(0.8, down));
+  // very short screens (phones turned sideways): allow a smaller interface
+  return round(Math.max(h < 520 ? 0.62 : 0.8, down));
 }
 
 const round = (v) => Math.round(v * 100) / 100;
