@@ -13,6 +13,7 @@
     "@photo-sphere-viewer/gallery-plugin": "^5.15.1",
     "@photo-sphere-viewer/markers-plugin": "^5.15.1",
     "@photo-sphere-viewer/virtual-tour-plugin": "^5.15.1",
+    "aos": "^2.3.4",
     "three": "^0.185.1"
   },
   "devDependencies": {

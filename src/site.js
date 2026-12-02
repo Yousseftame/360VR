@@ -1,314 +1,320 @@
 /**
- * SITE LAYOUT — Birla Industrial & Technological Museum (BITM)
+ * SITE — New Town Hall (Neues Rathaus), Leipzig
  * ---------------------------------------------------------------------------
- * 13 connected real-life 360° gallery rooms inside ONE museum building
- * (photography from Wikimedia Commons, CC BY 3.0).
+ * 17 connected REAL 360° photographs by Joachim Köhler (2025), Wikimedia Commons,
+ * CC BY-SA 4.0. Two floors joined by the grand staircase.
  *
- * Units: meters (x = east, y = north).
- * `floorplan` defines the exact architectural rooms, cutaway walls, doorways,
- * columns, staircases, and display plinths rendered in the 3D cutaway mini-map!
+ * Units: meters. x = along the halls (west -> east), y = across (south -> north),
+ * z = height. The layout was reconstructed from what the photographs show
+ * (where each hall runs, which side the windows / arcades / doors are on).
+ *
+ * Per viewpoint:
+ *  - x, y, z    where the camera stood (z = floor height of that spot)
+ *  - pan        direction the CENTRE of the photo faces, in plan degrees
+ *               (0 = +y "north", 90 = +x "east")
+ *  - floor      which map floor it belongs to
+ *  - links      viewpoints you can walk to
  */
 
+const G = 0; // ground floor elevation
+const U = 7.2; // main (upper) floor elevation
+
 export const SITE = {
-  title: 'Science & Tech Museum',
-  subtitle: '13-Gallery 360° Virtual Tour',
-  origin: [88.3639, 22.5396], // BITM Kolkata
-  cameraHeight: 1.6,
-  startNodeId: '1',
+  title: 'Leipzig New Town Hall',
+  subtitle: '17-Point 360° Heritage Tour',
+  startNodeId: 'porch',
+  showCompass: false, // plan directions, not true geographic north
+
+  model: {
+    eyeHeight: 1.6,
+    floors: [
+      { id: 0, name: 'Ground floor', label: 'Ground', short: 'G', z: G },
+      { id: 1, name: 'Main floor', label: 'Main', short: '1', z: U },
+    ],
+    // building outline used to frame the map camera
+    bounds: { minX: -9, maxX: 84, minY: -17, maxY: 25 },
+  },
 
   nodes: [
+    // ------------------------------------------------------------ ground floor
     {
-      id: '1',
-      name: 'Main Entrance Lobby',
-      file: 'museum-1',
-      x: -2,
-      y: -13,
-      links: ['2', '5', '9'],
-      description: 'Welcome to the Ground Floor Lobby — explore the galleries in every wing.',
+      id: 'porch', name: 'Entrance Porch', photo: 30, floor: 0,
+      x: 4, y: -4, z: G, pan: 45,
+      links: ['aisle'],
+      description: 'The columned entrance porch facing the city ring road.',
     },
     {
-      id: '2',
-      name: 'Light Exhibition Reception',
-      file: 'museum-2',
-      x: 14,
-      y: -13,
-      links: ['1', '3', '4'],
-      description: 'Entrance foyer to the special "Light Matters" optics exhibition.',
+      id: 'aisle', name: 'Lower Hall — Entrance', photo: 0, floor: 0,
+      x: 8, y: 1.6, z: G, pan: 0,
+      links: ['porch', 'lowerWest', 'lowerEast', 'stairFoot'],
+      description: 'Through the arcade into the vaulted Lower Hall.',
     },
     {
-      id: '3',
-      name: 'Light Matters Hall',
-      file: 'museum-3',
-      x: 26,
-      y: -6,
-      links: ['2', '12'],
-      description: 'Interactive displays exploring prisms, optics, lasers, and vision.',
+      id: 'lowerWest', name: 'Lower Hall — West', photo: 29, floor: 0,
+      x: 13, y: 8, z: G, pan: 90,
+      links: ['aisle', 'lowerEast', 'stairFoot'],
+      description: 'Terracotta floors, cross vaults and a gallery above the arcades.',
     },
     {
-      id: '4',
-      name: 'Museum Cafeteria',
-      file: 'museum-4',
-      x: 26,
-      y: -17,
-      links: ['2'],
-      description: 'Sunlit refreshment hall on the southeast corner of the museum.',
+      id: 'lowerEast', name: 'Lower Hall — East', photo: 27, floor: 0,
+      x: 40, y: 7, z: G, pan: -90,
+      links: ['lowerWest', 'aisle'],
+      description: 'The full length of the Lower Hall, lit by tall courtyard windows.',
     },
     {
-      id: '5',
-      name: 'Transport Gallery',
-      file: 'museum-5',
-      x: -20,
-      y: -12,
-      links: ['1', '6'],
-      description: 'Evolution of mobility — from early wheels and carriages to locomotives.',
+      id: 'stairFoot', name: 'Grand Staircase', photo: 9, floor: 0,
+      x: 9.5, y: 13.6, z: G, pan: 0,
+      links: ['lowerWest', 'aisle', 'stairLanding'],
+      description: 'The ceremonial staircase, modelled on Baroque palace stairs.',
+    },
+    // --------------------------------------------------------------- staircase
+    {
+      id: 'stairLanding', name: 'Staircase Landing', photo: 6, floor: 0,
+      x: 9.5, y: 21.2, z: 3.6, mapZ: 1.6, pan: 180,
+      links: ['stairFoot', 'stairWest'],
+      description: 'Where the staircase divides into two sweeping flights.',
     },
     {
-      id: '6',
-      name: 'Motive Power Gallery',
-      file: 'museum-6',
-      x: -20,
-      y: 3,
-      links: ['5', '7', '9'],
-      description: 'Working cutaways of steam engines, turbines, and internal combustion.',
+      id: 'stairWest', name: 'Staircase — West Flight', photo: 10, floor: 0,
+      x: 5.8, y: 17.5, z: 5.4, mapZ: 2.2, pan: 90,
+      links: ['stairLanding', 'stairTop'],
+      description: 'Carved stone balustrades and sculpted putti on the newel posts.',
+    },
+    // -------------------------------------------------------------- main floor
+    {
+      id: 'stairTop', name: 'Top of the Staircase', photo: 8, floor: 1,
+      x: 9.5, y: 13.2, z: U, pan: 0,
+      links: ['stairWest', 'upperWest'],
+      description: 'Looking down the stairwell beneath the sunburst stucco ceiling.',
     },
     {
-      id: '7',
-      name: 'Fascinating Physics',
-      file: 'museum-7',
-      x: -18,
-      y: 16,
-      links: ['6', '8', '9'],
-      description: 'Hands-on experiments in sound, magnetism, gravity, and motion.',
+      id: 'upperWest', name: 'Upper Hall — West', photo: 14, floor: 1,
+      x: 8, y: 7, z: U, pan: 90,
+      links: ['stairTop', 'council', 'upperEast'],
+      description: 'The marble Upper Hall, gateway to the representative rooms.',
     },
     {
-      id: '8',
-      name: 'Electricity Gallery',
-      file: 'museum-8',
-      x: -4,
-      y: 17,
-      links: ['7', '10'],
-      description: 'Historic dynamos, high-voltage coils, and the story of electric power.',
+      id: 'upperEast', name: 'Upper Hall — East', photo: 11, floor: 1,
+      x: 40, y: 7, z: U, pan: -90,
+      links: ['upperWest', 'vestibule', 'banquet'],
+      description: 'Art Nouveau stucco, chandeliers and polished red marble.',
     },
     {
-      id: '9',
-      name: 'Grand Atrium',
-      file: 'museum-9',
-      x: -2,
-      y: 2,
-      links: ['1', '6', '7', '10', '13'],
-      description: 'Central columned hall connecting all major exhibition wings.',
+      id: 'vestibule', name: 'East Vestibule', photo: 13, floor: 1,
+      x: 58.5, y: 7, z: U, pan: -90,
+      links: ['upperEast', 'cityCouncil'],
+      description: 'Ante-room to the City Council Chamber.',
     },
     {
-      id: '10',
-      name: 'Mathematics Gallery',
-      file: 'museum-10',
-      x: 10,
-      y: 17,
-      links: ['8', '9', '11'],
-      description: 'Visualizing geometry, symmetry, probability, and mathematical models.',
+      id: 'council', name: 'Historic Council Chamber', photo: 16, floor: 1,
+      x: 11, y: -1.8, z: U, pan: 180,
+      links: ['upperWest', 'councilWest'],
+      description: 'Gilded coffered ceiling, carved panelling and portrait paintings.',
     },
     {
-      id: '11',
-      name: 'Metals Gallery',
-      file: 'museum-11',
-      x: 24,
-      y: 15,
-      links: ['10', '12'],
-      description: 'From ancient bronze casting to modern aerospace alloys.',
+      id: 'councilWest', name: 'Council Chamber — West', photo: 22, floor: 1,
+      x: 4.6, y: -5.5, z: U, pan: 90,
+      links: ['council'],
+      description: 'Five tall leaded windows light the historic chamber.',
     },
     {
-      id: '12',
-      name: 'Television & Media Gallery',
-      file: 'museum-12',
-      x: 24,
-      y: 4,
-      links: ['3', '11', '13'],
-      description: 'Vintage broadcast cameras, studio sets, and cinema projection history.',
+      id: 'banquet', name: 'Banquet Hall', photo: 5, floor: 1,
+      x: 36.5, y: -1.8, z: U, pan: 180,
+      links: ['upperEast', 'banquetEast', 'banquetStage'],
+      description: 'The festival hall, rebuilt in 1968 on the site of the old council hall.',
     },
     {
-      id: '13',
-      name: 'Biotechnology Gallery',
-      file: 'museum-13',
-      x: 12,
-      y: 3,
-      links: ['9', '12'],
-      description: 'DNA models, microbiology, and modern life-science breakthroughs.',
+      id: 'banquetEast', name: 'Banquet Hall — Gallery End', photo: 2, floor: 1,
+      x: 45.5, y: -7.5, z: U, pan: -90,
+      links: ['banquet', 'banquetStage'],
+      description: 'Under the balcony, looking toward the stage.',
+    },
+    {
+      id: 'banquetStage', name: 'Banquet Hall — Stage', photo: 3, floor: 1,
+      x: 29, y: -7.5, z: U, pan: 90,
+      links: ['banquet', 'banquetEast'],
+      description: 'In front of the stage and its red velvet curtains.',
+    },
+    {
+      id: 'cityCouncil', name: 'City Council Chamber', photo: 23, floor: 1,
+      x: 61.5, y: -7, z: U, pan: 90,
+      links: ['vestibule'],
+      description: 'Where Leipzig’s city council meets today.',
+    },
+  ],
+
+  /** Points of interest pinned to real features (x, y, z in meters) */
+  pois: [
+    {
+      id: 'poi-stair', node: 'stairFoot', x: 9.5, y: 19, z: 2.4,
+      name: 'The Ceremonial Staircase',
+      description: `
+        <h2>The Ceremonial Staircase</h2>
+        <p>A single grand flight rises from the Lower Hall and divides at the landing
+        into two curving flights, guarded by carved stone figures and topped by a
+        sunburst stucco ceiling.</p>`,
+    },
+    {
+      id: 'poi-statue', node: 'upperWest', x: 9.5, y: 12.4, z: U + 1.6,
+      name: 'Sculpture at the Stairhead',
+      description: `
+        <h2>Sculpture at the Stairhead</h2>
+        <p>A marble figure greets visitors arriving from the staircase at the
+        threshold of the Upper Hall.</p>`,
+    },
+    {
+      id: 'poi-ceiling', node: 'upperEast', x: 28, y: 7, z: U + 6.5,
+      name: 'Art Nouveau Stucco Ceiling',
+      description: `
+        <h2>Stucco Ceiling</h2>
+        <p>The barrel vault of the Upper Hall is covered in flowing Art Nouveau
+        stucco ornament, lit by a row of chandeliers.</p>`,
+    },
+    {
+      id: 'poi-coffers', node: 'council', x: 11, y: -6, z: U + 6.8,
+      name: 'Gilded Coffered Ceiling',
+      description: `
+        <h2>Historic Council Chamber</h2>
+        <p>About 18 m long and 11 m wide, the chamber sits directly above the main
+        entrance. Its richly painted and gilded coffered ceiling is one of the
+        building’s treasures.</p>`,
+    },
+    {
+      id: 'poi-vaults', node: 'lowerEast', x: 28, y: 7, z: 5.5,
+      name: 'Cross-Vaulted Lower Hall',
+      description: `
+        <h2>The Lower Hall</h2>
+        <p>The vaulted ground-floor hall holds the information desk and changing
+        exhibitions; galleries run above its arcades.</p>`,
+    },
+    {
+      id: 'poi-stage', node: 'banquet', x: 25.5, y: -7.5, z: U + 3,
+      name: 'The Stage',
+      description: `
+        <h2>Banquet Hall</h2>
+        <p>Created in 1968 where the city councillors once met, the hall is used for
+        receptions, concerts and ceremonies.</p>`,
+    },
+    {
+      id: 'poi-presidium', node: 'cityCouncil', x: 80, y: -7, z: U + 1.5,
+      name: 'Council Presidium',
+      description: `
+        <h2>City Council Chamber</h2>
+        <p>The modern chamber of Leipzig’s city council, with public galleries
+        along both sides.</p>`,
     },
   ],
 
   /**
-   * Architectural Cutaway Floor Plan (exact rooms, doorways, columns & stairs)
-   * Floor styles: 'stone' (warm travertine), 'carpet' (deep museum crimson),
-   * 'wood' (warm gallery parquet), 'slate' (cool exhibition tile)
+   * 3D map layout (drawn by src/building.js). Each floor lists:
+   *  slabs  [x1, y1, x2, y2, material]          floor areas
+   *  walls  [x1, y1, x2, y2, thickness?]        segments (leave gaps for doors)
+   *  windows[x1, y1, x2, y2]                    glazing drawn on a wall line
+   *  piers  [x, y, size?]                       arcade piers / columns
+   *  blocks [x1, y1, x2, y2, h, material, z?]   furniture, stages, steps
    */
-  floorplan: {
-    rooms: [
-      // Central Lobby & Grand Atrium (stone)
-      { id: 'r-lobby',   x: -2,  y: -13, w: 18, d: 13, floor: 'stone' },
-      { id: 'r-atrium',  x: -2,  y: 2,   w: 18, d: 17, floor: 'stone' },
-      // West Wing (slate / stone)
-      { id: 'r-trans',   x: -20, y: -12, w: 16, d: 14, floor: 'slate' },
-      { id: 'r-motive',  x: -20, y: 3,   w: 16, d: 14, floor: 'slate' },
-      { id: 'r-physics', x: -18, y: 16,  w: 16, d: 11, floor: 'wood' },
-      // North Wing (warm gallery wood)
-      { id: 'r-elec',    x: -4,  y: 17,  w: 12, d: 11, floor: 'wood' },
-      { id: 'r-math',    x: 10,  y: 17,  w: 14, d: 11, floor: 'wood' },
-      { id: 'r-metals',  x: 24,  y: 15,  w: 13, d: 13, floor: 'stone' },
-      // East Exhibition Wing (rich museum crimson carpet — like the reference image!)
-      { id: 'r-recep',   x: 14,  y: -13, w: 13, d: 13, floor: 'stone' },
-      { id: 'r-cafe',    x: 26,  y: -17, w: 11, d: 9,  floor: 'wood' },
-      { id: 'r-light',   x: 26,  y: -6,  w: 12, d: 12, floor: 'carpet' },
-      { id: 'r-tv',      x: 24,  y: 4,   w: 14, d: 10, floor: 'carpet' },
-      { id: 'r-bio',     x: 13.5, y: 2.2, w: 13, d: 17.5, floor: 'stone' },
-    ],
-
-    // Outer & interior cutaway walls [x1, y1, x2, y2, thickness]
-    // Gaps between segments create crisp architectural doorways!
-    walls: [
-      // South perimeter (with main entrance doorway at x = -2)
-      [-28, -19.5, -5.5, -19.5, 1.3],
-      [1.5, -19.5, 20.5, -19.5, 1.3],
-      [20.5, -21.5, 31.5, -21.5, 1.3],
-      [20.5, -19.5, 20.5, -21.5, 1.3],
-
-      // West perimeter
-      [-28, -19.5, -28, 10, 1.3],
-      [-28, 10, -26, 10, 1.3],
-      [-26, 10, -26, 21.5, 1.3],
-
-      // North perimeter
-      [-26, 21.5, 30.5, 21.5, 1.3],
-
-      // East perimeter
-      [30.5, 21.5, 30.5, 9, 1.3],
-      [30.5, 9, 32, 9, 1.3],
-      [32, 9, 32, -12, 1.3],
-      [32, -12, 31.5, -12, 1.3],
-      [31.5, -12, 31.5, -21.5, 1.3],
-
-      // Interior wall: West Wing <-> Central Lobby/Atrium (doorways at y=-12, y=3)
-      [-11.5, -19.5, -11.5, -14.5, 1.0],
-      [-11.5, -9.5, -11.5, 0.5, 1.0],
-      [-11.5, 5.5, -11.5, 10.5, 1.0],
-
-      // Interior wall: Transport <-> Motive Power (doorway at x=-20)
-      [-28, -4.5, -22.5, -4.5, 0.9],
-      [-17.5, -4.5, -11.5, -4.5, 0.9],
-
-      // Interior wall: Motive Power <-> Physics (doorway at x=-20)
-      [-26, 10.5, -22.5, 10.5, 0.9],
-      [-17.5, 10.5, -10.5, 10.5, 0.9],
-
-      // Interior wall: Central Lobby <-> Grand Atrium (wide arch at x=-2)
-      [-11.5, -6.5, -6, -6.5, 0.9],
-      [2, -6.5, 7, -6.5, 0.9],
-
-      // Interior wall: Atrium <-> North Wing (doorways at x=-10, x=6)
-      [-10.5, 11, -6.5, 11, 0.9],
-      [-1.5, 11, 7.5, 11, 0.9],
-      [12.5, 11, 17.5, 11, 0.9],
-
-      // North Wing dividers (Physics | Electricity | Math | Metals)
-      [-10.2, 11, -10.2, 14.5, 0.9],
-      [-10.2, 19, -10.2, 21.5, 0.9],
-      [2.5, 11, 2.5, 14.5, 0.9],
-      [2.5, 19, 2.5, 21.5, 0.9],
-      [17.5, 11, 17.5, 13.5, 0.9],
-      [17.5, 18, 17.5, 21.5, 0.9],
-
-      // Central <-> East Wing dividers (doorways at y=-13, y=3)
-      [7.2, -19.5, 7.2, -15.5, 1.0],
-      [7.2, -10.5, 7.2, 0.5, 1.0],
-      [7.2, 5.5, 7.2, 11, 1.0],
-
-      // East Wing internal walls (Reception | Bio | Light | TV | Cafe)
-      [7.2, -6.5, 20, -6.5, 0.9],
-      [20, -19.5, 20, -15, 0.9],
-      [20, -10.5, 20, -8.5, 0.9],
-      [20, -3.5, 20, 1.5, 0.9],
-      [20, 6.5, 20, 11, 0.9],
-      [20, -12, 24, -12, 0.9],
-      [28.5, -12, 31.5, -12, 0.9],
-      [20, -0.5, 23.5, -0.5, 0.9],
-      [27.5, -0.5, 32, -0.5, 0.9],
-      [17.5, 9.5, 22, 9.5, 0.9],
-      [26.5, 9.5, 30.5, 9.5, 0.9],
-    ],
-
-    // Architectural columns in the Grand Atrium & Main Lobby
-    columns: [
-      [-6.5, -10.5], [2.5, -10.5],
-      [-6.5, -2.5],  [2.5, -2.5],
-      [-6.5, 5.5],   [2.5, 5.5],
-    ],
-
-    // Grand entrance steps & exhibition display plinths
-    stairs: [
-      { x: -2, y: -20.5, w: 7, d: 2.2, steps: 4 },
-    ],
-    plinths: [
-      { x: -20, y: -16, w: 6, d: 2, color: 0x8b5a2b },
-      { x: -20, y: 7,   w: 5, d: 2, color: 0x64748b },
-      { x: 26,  y: -6,  w: 3.5, d: 3.5, color: 0xd97706 }, // Light Matters centerpiece
-      { x: 25,  y: 4,   w: 4.5, d: 2.2, color: 0xd97706 }, // TV Studio desk
-    ],
+  layout: {
+    0: {
+      slabs: [
+        [0, -8, 24, 0, 'stone'],          // entrance porch
+        [-8, 0, 56, 12, 'terracotta'],    // lower hall
+        [4, 12, 15, 20, 'terracotta'],    // stair hall (ground)
+      ],
+      walls: [
+        // porch
+        [0, -8, 2, -8], [4.2, -8, 24, -8], [0, -8, 0, 0], [24, -8, 24, 0],
+        // lower hall
+        [-8, 0, 7, 0], [9, 0, 56, 0],
+        [-8, 12, 7, 12], [12, 12, 56, 12],
+        [-8, 0, -8, 12], [56, 0, 56, 5], [56, 7, 56, 12],
+        // stair hall
+        [4, 12, 4, 24], [15, 12, 15, 24], [4, 24, 15, 24],
+      ],
+      windows: [
+        [6, -8, 10, -8], [13, -8, 17, -8], [19, -8, 23, -8],
+        [-6, 12, -2, 12], [15, 12, 18, 12], [21, 12, 24, 12], [27, 12, 30, 12],
+        [33, 12, 36, 12], [39, 12, 42, 12], [45, 12, 48, 12], [51, 12, 54, 12],
+        [6.5, 24, 12.5, 24],
+      ],
+      piers: [
+        [1.5, -6.5, 0.8], [1.5, -4.5, 0.8], [1.5, -2.5, 0.8],
+        ...[-5, 0, 5, 14, 19, 24, 29, 34, 39, 44, 49, 54].map((x) => [x, 4, 1.0]),
+      ],
+      blocks: [
+        [6, -2, 10, 0, 0.5, 'stone'],                 // steps up to the inner doors
+        // staircase, drawn compressed in height so it fits the cut-away walls
+        [7.6, 12, 11.4, 20, 1.6, 'stair', 0],         // lower flight
+        [4, 20, 15, 24, 1.6, 'carpet', 0],            // landing
+        [4.4, 13, 7.2, 20, 1.1, 'stairUp', 1.6],      // west upper flight
+        [11.8, 13, 14.6, 20, 1.1, 'stairUp', 1.6],    // east upper flight
+        [16, 11.2, 19, 11.7, 0.5, 'wood'], [22, 11.2, 25, 11.7, 0.5, 'wood'],
+        [34, 11.2, 37, 11.7, 0.5, 'wood'], [46, 11.2, 49, 11.7, 0.5, 'wood'],
+      ],
+    },
+    1: {
+      slabs: [
+        [-8, 0, 56, 12, 'marble'],        // upper hall
+        [6, 12, 13, 14, 'marble'],        // stair gallery
+        [56, 2, 62, 12, 'marble'],        // east vestibule
+        [2, -11, 20, 0, 'parquet'],       // historic council chamber
+        [24, -15, 50, 0, 'parquet'],      // banquet hall
+        [57, -16, 83, 2, 'carpetGrey'],   // city council chamber
+      ],
+      walls: [
+        // upper hall
+        [-8, 0, 7.4, 0], [8.6, 0, 13.4, 0], [14.6, 0, 35.5, 0], [37.5, 0, 56, 0],
+        [-8, 12, 6, 12], [13, 12, 56, 12],
+        [-8, 0, -8, 12],
+        [56, 0, 56, 4], [56, 10, 56, 12],
+        // stair gallery
+        [6, 12, 6, 14], [13, 12, 13, 14],
+        // vestibule
+        [56, 2, 59.4, 2], [61.4, 2, 62, 2], [62, 2, 62, 12], [56, 12, 62, 12],
+        // historic council chamber
+        [2, -11, 20, -11], [2, -11, 2, 0], [20, -11, 20, 0], [2, 0, 7.4, 0], [8.6, 0, 13.4, 0], [14.6, 0, 20, 0],
+        // banquet hall
+        [24, -15, 50, -15], [24, -15, 24, 0], [50, -15, 50, 0], [24, 0, 35.5, 0], [37.5, 0, 50, 0],
+        // city council chamber
+        [57, -16, 83, -16], [57, -16, 57, 2], [83, -16, 83, 2], [57, 2, 59.4, 2], [61.4, 2, 83, 2],
+      ],
+      windows: [
+        ...[16, 21, 26, 31, 36, 41, 46, 51].map((x) => [x, 12, x + 3, 12]),
+        [3.5, -11, 6, -11], [7, -11, 9.5, -11], [10.5, -11, 13, -11], [14, -11, 16.5, -11], [17.5, -11, 19, -11],
+        [30, -15, 33.5, -15], [36, -15, 39.5, -15], [42, -15, 45.5, -15],
+        [83, -12, 83, -9], [83, -5, 83, -2],
+      ],
+      piers: [
+        ...[-5, 0, 5, 14, 19, 24, 29, 34, 39, 44, 49, 54].map((x) => [x, 4, 0.9]),
+      ],
+      blocks: [
+        // stair-head balustrade and statue
+        [6, 13.8, 13, 14.1, 1.1, 'stoneDark'],
+        [9.1, 12.2, 9.9, 12.9, 1.8, 'statue'],
+        // historic council chamber: U-shaped table + fireplaces
+        [5, -8.5, 17, -7.3, 0.75, 'wood'], [5, -7.3, 6.2, -2.5, 0.75, 'wood'], [15.8, -7.3, 17, -2.5, 0.75, 'wood'],
+        [2, -6.5, 2.6, -4.5, 2.2, 'stoneDark'], [19.4, -6.5, 20, -4.5, 2.2, 'stoneDark'],
+        // banquet hall: stage + curtains, balcony, table ring
+        [24, -12, 27.5, -3, 1.0, 'wood'],
+        [27.3, -12, 27.6, -10.5, 4.5, 'curtain'], [27.3, -4.5, 27.6, -3, 4.5, 'curtain'],
+        [46.5, -15, 50, 0, 0.6, 'balcony'],
+        [31, -10.5, 41, -9.6, 0.75, 'table'], [31, -5.4, 41, -4.5, 0.75, 'table'],
+        [31, -9.6, 31.9, -5.4, 0.75, 'table'], [40.1, -9.6, 41, -5.4, 0.75, 'table'],
+        // city council chamber: galleries, desks, presidium
+        [57, -1.5, 83, 2, 0.6, 'balcony'],
+        [57, -16, 83, -12.5, 0.6, 'balcony'],
+        [78.5, -9, 80, -5, 1.1, 'wood'],
+        ...[63, 67, 71, 75].flatMap((x) => [
+          [x, -10.5, x + 2.4, -9.6, 0.75, 'wood'],
+          [x, -4.4, x + 2.4, -3.5, 0.75, 'wood'],
+        ]),
+      ],
+    },
   },
 
-  /** Featured Exhibit Info Hotspots (black "i" badges on the floor plan & 360 view) */
-  pois: [
-    {
-      id: 'poi-light',
-      name: 'Laser & Prism Pavilion',
-      x: 28,
-      y: -3,
-      z: 2.0,
-      description: `
-        <h2>Light Matters Exhibition</h2>
-        <p>Explore how lenses, prisms, and lasers bend light to power modern medicine,
-        fiber-optic communication, and astronomy.</p>`,
-    },
-    {
-      id: 'poi-steam',
-      name: 'Historic Steam Engine',
-      x: -23,
-      y: 0,
-      z: 2.0,
-      description: `
-        <h2>Motive Power — Steam & Turbines</h2>
-        <p>Full-scale sectioned engines demonstrating how thermal energy drove the
-        Industrial Revolution.</p>`,
-    },
-    {
-      id: 'poi-dna',
-      name: 'Double-Helix DNA Model',
-      x: 13,
-      y: 6.5,
-      z: 2.2,
-      description: `
-        <h2>Biotechnology & Genetics</h2>
-        <p>Interactive molecular models illustrating DNA replication, vaccines, and
-        sustainable bio-engineering.</p>`,
-    },
-    {
-      id: 'poi-atrium',
-      name: 'Central Atrium Rotunda',
-      x: -2,
-      y: 6.5,
-      z: 2.4,
-      description: `
-        <h2>Grand Atrium</h2>
-        <p>The architectural heart of the museum connecting the Engineering, Science,
-        and Light &amp; Media wings.</p>`,
-    },
-    {
-      id: 'poi-math',
-      name: 'Geometry & Golden Ratio',
-      x: 10,
-      y: 19.5,
-      z: 2.0,
-      description: `
-        <h2>Mathematics Gallery</h2>
-        <p>Hands-on geometric puzzles, probability boards, and polyhedra sculptures.</p>`,
-    },
-  ],
+  /** Shown in the corner of the tour (required by the CC BY-SA license). */
+  credits: {
+    text: '360° photos: Joachim Köhler / Wikimedia Commons',
+    license: 'CC BY-SA 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+  },
 };

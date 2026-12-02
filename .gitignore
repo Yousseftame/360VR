@@ -2,6 +2,8 @@ node_modules/
 dist/
 .DS_Store
 *.log
-.env
+# .env holds no secrets here (only the public site URL)
 .env.*
 .claude/settings.local.json
+work/
+!.env.production

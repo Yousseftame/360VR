@@ -3,24 +3,329 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-    <title>360° Virtual Tour — MVP</title>
+    <title>QUIP 360 Virtual Tour</title>
+    <meta name="description" content="QUIP 360 Virtual Tour: explore every space in an immersive 360° tour with a live 3D floor plan." />
+    <meta name="application-name" content="QUIP 360 Virtual Tour" />
+    <meta name="apple-mobile-web-app-title" content="QUIP 360" />
+    <meta name="theme-color" content="#232f72" />
+
+    <!-- Tab icon: transparent logo, white on dark browser themes, navy on light ones -->
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!--
+      Link previews (WhatsApp, LinkedIn, Facebook, X, Telegram, iMessage...).
+      These apps need ABSOLUTE https:// URLs: set VITE_SITE_URL in .env.production
+      to the live address (e.g. https://tour.quip.com) before building.
+    -->
+    <link rel="canonical" href="%VITE_SITE_URL%/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="QUIP" />
+    <meta property="og:url" content="%VITE_SITE_URL%/" />
+    <meta property="og:title" content="QUIP 360 Virtual Tour" />
+    <meta property="og:description" content="An immersive 360° virtual tour with a live 3D floor plan, by QUIP." />
+    <meta property="og:image" content="%VITE_SITE_URL%/icons/og-image.png" />
+    <meta property="og:image:secure_url" content="%VITE_SITE_URL%/icons/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="QUIP: Innovation &amp; General Contracting" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="QUIP 360 Virtual Tour" />
+    <meta name="twitter:description" content="An immersive 360° virtual tour with a live 3D floor plan, by QUIP." />
+    <meta name="twitter:image" content="%VITE_SITE_URL%/icons/og-image.png" />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
+    <link rel="preload" href="/quip-branding-07.png" as="image" />
+    <!--
+      Quip splash screen: exact port of the main website's splash
+      (QUIP/src/components/splash/SplashScreen.tsx + src/index.css).
+      Styles are inline so the splash is the very first frame painted.
+    -->
+    <style>
+      body.splash-active { overflow: hidden; }
+
+      .splash-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: grid;
+        place-items: center;
+        background: #0c0b11;
+        color: #f2f0eb;
+        overflow: hidden;
+        pointer-events: auto;
+        will-change: clip-path, opacity;
+        clip-path: circle(150% at 50% 50%);
+        transition: clip-path 850ms cubic-bezier(0.77, 0, 0.175, 1);
+      }
+      .splash-screen.is-closing { clip-path: circle(0% at 50% 50%); }
+
+      .splash-screen__stage {
+        position: relative;
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 0 clamp(1.5rem, 5vw, 3rem);
+        text-align: center;
+      }
+
+      .splash-screen__logo-wrap {
+        overflow: hidden;
+        width: min(78vw, 28rem);
+      }
+
+      .splash-screen__logo {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1368 / 447;
+        object-fit: contain;
+        opacity: 0;
+        transform: translate3d(0, 14px, 0) scale(0.98);
+        filter: blur(8px);
+        will-change: opacity, transform, filter;
+        transition:
+          opacity 850ms cubic-bezier(0.22, 1, 0.36, 1),
+          transform 850ms cubic-bezier(0.22, 1, 0.36, 1),
+          filter 850ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .splash-screen.is-revealed .splash-screen__logo {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+        filter: blur(0px);
+      }
+      .splash-screen.is-closing .splash-screen__logo {
+        opacity: 0;
+        transform: translate3d(0, 10px, 0) scale(1.03);
+        filter: blur(6px);
+      }
+
+      /* prefers-reduced-motion: a short opacity fade instead of the circle close */
+      .splash-screen--reduced {
+        clip-path: none;
+        opacity: 1;
+        transition: opacity 350ms cubic-bezier(0.77, 0, 0.175, 1);
+      }
+      .splash-screen--reduced.is-closing { clip-path: none; opacity: 0; }
+
+      /* Intro video (between the splash and the Little Planet), see src/intro-video.js */
+      .intro-video {
+        position: fixed;
+        inset: 0;
+        z-index: 9000;
+        background: #0c0b11;
+        overflow: hidden;
+        transition: opacity 1300ms cubic-bezier(0.45, 0, 0.25, 1);
+      }
+      /* frame wrapper: slow cinematic push while the first frame is held */
+      .intro-video__frame {
+        position: absolute;
+        inset: 0;
+        transform-origin: 50% 60%;
+      }
+      .intro-video.is-armed .intro-video__frame { animation: introHold 16s cubic-bezier(0.25, 0.1, 0.25, 1) forwards; }
+      .intro-video.is-playing .intro-video__frame,
+      .intro-video.is-leaving .intro-video__frame { animation-play-state: paused; }
+      @keyframes introHold { from { transform: scale(1); } to { transform: scale(1.045); } }
+      .intro-video__media {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform-origin: 50% 50%;
+        transition: transform 1300ms cubic-bezier(0.45, 0, 0.25, 1), filter 1300ms cubic-bezier(0.45, 0, 0.25, 1);
+      }
+      .intro-video.is-leaving { opacity: 0; pointer-events: none; }
+      .intro-video.is-leaving .intro-video__media { transform: scale(1.04); filter: blur(3px); }
+      .intro-video.is-skipped { display: none; }
+
+      /* soft cinematic shade behind the centred titles (readable over the towers) */
+      .intro-video__grade {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(ellipse 42% 34% at 50% 50%, rgba(12, 11, 17, 0.55) 0%, rgba(12, 11, 17, 0.32) 45%, rgba(12, 11, 17, 0) 100%),
+          linear-gradient(180deg, rgba(12, 11, 17, 0.12) 0%, rgba(12, 11, 17, 0.18) 50%, rgba(12, 11, 17, 0.12) 100%);
+        opacity: 0;
+        transition: opacity 1200ms ease;
+      }
+      .intro-video.is-armed .intro-video__grade { opacity: 1; }
+      .intro-video.is-playing .intro-video__grade { opacity: 0; transition-duration: 900ms; }
+
+      /* Titles composited into the sky, like film credits */
+      .intro-video__titles {
+        position: absolute;
+        /* centred in the frame */
+        left: 50%;
+        top: 50%;
+        width: min(90vw, 560px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        color: #ffffff;
+        pointer-events: none;
+      }
+      .intro-video__logo {
+        display: block;
+        width: min(32vw, 420px);
+        height: auto;
+        aspect-ratio: 1368 / 447;
+        filter: drop-shadow(0 2px 18px rgba(0, 0, 0, 0.5));
+        user-select: none;
+        -webkit-user-drag: none;
+      }
+      .intro-video__presents {
+        margin-top: 10px;
+        font: 600 12px/1 Inter, system-ui, sans-serif;
+        letter-spacing: 0.62em;
+        text-indent: 0.62em; /* balances trailing letter-spacing -> optically centred */
+        text-transform: uppercase;
+        text-shadow: 0 1px 12px rgba(0, 0, 0, 0.65);
+      }
+      .intro-video__start-btn {
+        margin-top: 28px;
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 26px;
+        border: 1px solid rgba(255, 255, 255, 0.85);
+        border-radius: 2px;
+        background: rgba(12, 11, 17, 0.22);
+        color: #ffffff;
+        font: 700 11.5px/1 Inter, system-ui, sans-serif;
+        letter-spacing: 0.32em;
+        text-indent: 0.32em;
+        text-transform: uppercase;
+        text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+        cursor: pointer;
+        pointer-events: auto;
+        backdrop-filter: blur(2px);
+        transition: background 300ms ease, color 300ms ease, letter-spacing 400ms ease;
+      }
+      .intro-video__start-btn svg { width: 9px; height: 9px; fill: currentColor; }
+      .intro-video__start-btn:hover { background: #ffffff; color: #232f72; text-shadow: none; letter-spacing: 0.36em; }
+      .intro-video__start-btn:focus-visible { outline: 1px solid #ffffff; outline-offset: 5px; }
+
+      /* staggered title reveal (rise + unblur), and a soft dissolve upward on start */
+      .intro-video__reveal {
+        opacity: 0;
+        transform: translateY(14px);
+        filter: blur(8px);
+        transition: opacity 900ms cubic-bezier(0.22, 1, 0.36, 1), transform 900ms cubic-bezier(0.22, 1, 0.36, 1), filter 900ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .intro-video__logo.intro-video__reveal { filter: blur(8px); }
+      .intro-video.is-armed .intro-video__reveal { opacity: 1; transform: none; filter: blur(0); }
+      .intro-video.is-armed .intro-video__logo.intro-video__reveal { filter: drop-shadow(0 2px 18px rgba(0, 0, 0, 0.5)); }
+      .intro-video.is-armed .intro-video__reveal--1 { transition-delay: 350ms; }
+      .intro-video.is-armed .intro-video__reveal--2 { transition-delay: 700ms; }
+      .intro-video.is-armed .intro-video__reveal--3 { transition-delay: 1050ms; }
+      .intro-video.is-armed.is-playing .intro-video__reveal {
+        opacity: 0;
+        transform: translateY(-16px);
+        filter: blur(6px);
+        transition-duration: 700ms;
+        transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
+      }
+      .intro-video.is-armed.is-playing .intro-video__logo.intro-video__reveal { filter: blur(6px); }
+      .intro-video.is-armed.is-playing .intro-video__reveal--1 { transition-delay: 120ms; }
+      .intro-video.is-armed.is-playing .intro-video__reveal--2 { transition-delay: 60ms; }
+      .intro-video.is-armed.is-playing .intro-video__reveal--3 { transition-delay: 0ms; }
+      .intro-video.is-playing .intro-video__start-btn { pointer-events: none; }
+
+      @media (max-width: 640px) {
+        .intro-video__titles { width: min(86vw, 420px); }
+        .intro-video__logo { width: min(64vw, 280px); }
+        .intro-video__presents { font-size: 10.5px; }
+        .intro-video__presents { margin-top: 6px; }
+        .intro-video__start-btn { margin-top: 14px; padding: 11px 18px; font-size: 10px; }
+      }
+      @media (prefers-reduced-motion: reduce) { .intro-video { display: none; } }
+    </style>
   </head>
   <body>
+    <!-- Splash screen: the first screen of the site (logic in /splash.js) -->
+    <div class="splash-screen" id="splash" aria-hidden="false">
+      <div class="splash-screen__stage" aria-label="QUIP">
+        <div class="splash-screen__logo-wrap">
+          <img src="/quip-branding-07.png" alt="QUIP" class="splash-screen__logo" width="1368" height="447" fetchpriority="high" decoding="sync" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Intro video: revealed by the splash, then dissolves into the Little Planet -->
+    <div class="intro-video" id="intro-video">
+      <div class="intro-video__frame">
+        <video class="intro-video__media" id="intro-video-el" muted playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>
+        <div class="intro-video__grade"></div>
+      </div>
+      <div class="intro-video__titles">
+        <img class="intro-video__logo intro-video__reveal intro-video__reveal--1" src="/quip-branding-07.png" alt="QUIP" width="1368" height="447" draggable="false" />
+        <span class="intro-video__presents intro-video__reveal intro-video__reveal--2">Presents</span>
+        <button class="intro-video__start-btn intro-video__reveal intro-video__reveal--3" id="intro-video-start" type="button">
+          Start the tour
+          <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z" /></svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="app">
     <div id="viewer"></div>
 
-    <!-- Game-style mini-map (top-left) -->
-    <div id="minimap" class="minimap"></div>
+    <!-- Floor plan card (top-left) -->
+    <div id="minimap" class="minimap" data-aos="fade-right" data-aos-duration="750" data-aos-delay="0"></div>
 
-    <!-- Top-right title card -->
-    <header class="hud-title">
-      <div class="hud-title__name" id="tour-title"></div>
-      <div class="hud-title__sub" id="tour-subtitle"></div>
-    </header>
+    <!-- Floating bubble speed-dial menu (top-right) -->
+    <div class="fab-menu" id="fab-menu">
+      <button
+        class="fab-menu__btn"
+        id="fab-menu-btn"
+        type="button"
+        aria-label="Open menu"
+        aria-expanded="false"
+        aria-controls="fab-menu-list"
+        data-aos="fade-left"
+        data-aos-duration="750"
+        data-aos-delay="0"
+      >
+        <svg class="fab-menu__icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <line class="fab-menu__bar fab-menu__bar--top" x1="4" y1="7" x2="20" y2="7" />
+          <line class="fab-menu__bar fab-menu__bar--mid" x1="4" y1="12" x2="20" y2="12" />
+          <line class="fab-menu__bar fab-menu__bar--bot" x1="4" y1="17" x2="20" y2="17" />
+        </svg>
+      </button>
+
+      <div class="fab-menu__list" id="fab-menu-list" role="menu" aria-hidden="true"></div>
+    </div>
+
+    <!-- Instructions modal (opened from the bubble menu) -->
+    <div class="guide-modal" id="guide-modal" role="dialog" aria-modal="true" aria-label="Navigation guide" aria-hidden="true">
+      <div class="guide-modal__backdrop" data-guide-close></div>
+      <figure class="guide-modal__figure">
+        <img
+          class="guide-modal__image"
+          id="guide-image"
+          alt="Navigation guide: drag with the mouse or swipe to look around, use the mouse wheel or pinch to zoom, and use the arrow keys to navigate."
+          width="1722"
+          height="572"
+          decoding="async"
+          draggable="false"
+        />
+        <!-- invisible button over the close "X" drawn in the image -->
+        <button class="guide-modal__image-close" type="button" data-guide-close aria-label="Close instructions"></button>
+      </figure>
+    </div>
 
     <!-- Current location banner -->
     <div class="hud-location" id="hud-location">
@@ -29,20 +334,44 @@
       <div class="hud-location__desc" id="hud-desc"></div>
     </div>
 
-    <!-- Intro / loading screen -->
-    <div class="intro" id="intro">
-      <div class="intro__card">
-        <div class="intro__badge">360°</div>
-        <h1 id="intro-title"></h1>
-        <p>Drag to look around · click the arrows to walk · use the mini-map to jump anywhere.</p>
-        <div class="intro__keys">
-          <span><kbd>M</kbd> expand map</span>
-          <span><kbd>V</kbd> 2D / 3D map</span>
+    <!-- Control dock (bottom centre) -->
+    <nav class="dock" id="dock" aria-label="Tour controls" data-aos="fade-up" data-aos-duration="750" data-aos-delay="0">
+      <div class="dock__group">
+        <button class="dock__btn" data-act="prev" title="Previous viewpoint" aria-label="Previous viewpoint">
+          <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+        <div class="dock__now">
+          <span class="dock__count" id="dock-count">01 / 17</span>
+          <span class="dock__name" id="dock-name">—</span>
         </div>
-        <button id="intro-start" class="intro__btn" disabled>Loading…</button>
+        <button class="dock__btn" data-act="next" title="Next viewpoint" aria-label="Next viewpoint">
+          <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg>
+        </button>
       </div>
+      <span class="dock__sep"></span>
+      <div class="dock__group">
+        <button class="dock__btn" data-act="zoom-out" title="Zoom out" aria-label="Zoom out">
+          <svg viewBox="0 0 24 24"><path d="M5 12h14" /></svg>
+        </button>
+        <button class="dock__btn" data-act="zoom-in" title="Zoom in" aria-label="Zoom in">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+        </button>
+      </div>
+      <span class="dock__sep"></span>
+      <div class="dock__group">
+        <button class="dock__btn" data-act="gallery" title="All viewpoints" aria-label="All viewpoints">
+          <svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" /></svg>
+        </button>
+        <button class="dock__btn" data-act="fullscreen" title="Fullscreen" aria-label="Fullscreen">
+          <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+        </button>
+      </div>
+    </nav>
+
     </div>
 
+    <!-- Splash logic (classic script, runs immediately: see public/splash.js) -->
+    <script src="/splash.js"></script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

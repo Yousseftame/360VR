@@ -1,0 +1,107 @@
+[
+ {
+  "id": "1",
+  "x": 10.5,
+  "y": -9.6,
+  "name": "Entrance Terrace"
+ },
+ {
+  "id": "2",
+  "x": -1.6,
+  "y": -8.6,
+  "name": "South Terrace"
+ },
+ {
+  "id": "3",
+  "x": 0.6,
+  "y": -1.4,
+  "name": "Onyx Portico",
+  "exposure": 0.4
+ },
+ {
+  "id": "4",
+  "x": -10,
+  "y": 0.4,
+  "name": "Reflecting Pool"
+ },
+ {
+  "id": "5",
+  "x": -21.6,
+  "y": 0.4,
+  "name": "West Pool Walk"
+ },
+ {
+  "id": "6",
+  "x": -21,
+  "y": 8,
+  "name": "Walled Garden Court"
+ },
+ {
+  "id": "7",
+  "x": 3.4,
+  "y": -5.5,
+  "name": "Glass Entrance",
+  "exposure": 0.5
+ },
+ {
+  "id": "8",
+  "x": 9.4,
+  "y": -5.3,
+  "name": "Hall Entry",
+  "exposure": 0.8
+ },
+ {
+  "id": "9",
+  "x": 9.6,
+  "y": -1.2,
+  "name": "West Hall",
+  "exposure": 0.8
+ },
+ {
+  "id": "10",
+  "x": 15,
+  "y": -3.2,
+  "name": "Main Hall",
+  "exposure": 0.8
+ },
+ {
+  "id": "11",
+  "x": 14,
+  "y": 1.25,
+  "name": "North Gallery",
+  "exposure": 0.8
+ },
+ {
+  "id": "12",
+  "x": 18.6,
+  "y": -6,
+  "name": "East Hall",
+  "exposure": 0.7
+ },
+ {
+  "id": "13",
+  "x": 23.2,
+  "y": -2.6,
+  "name": "Green Marble Court"
+ },
+ {
+  "id": "14",
+  "x": 17.6,
+  "y": 3.5,
+  "name": "North Terrace East",
+  "exposure": 0.3
+ },
+ {
+  "id": "15",
+  "x": 4.4,
+  "y": 3.6,
+  "name": "North Terrace West",
+  "exposure": 0.3
+ },
+ {
+  "id": "16",
+  "x": 23,
+  "y": 3.2,
+  "name": "Marble Court North"
+ }
+]
