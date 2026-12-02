@@ -49,6 +49,9 @@
       Styles are inline so the splash is the very first frame painted.
     -->
     <style>
+      /* Page colour = splash colour, so no navy frame shows before/around the splash.
+         (:root outranks the `html, body` rule in src/style.css) */
+      :root, :root > body { background-color: #0c0b11; }
       body.splash-active { overflow: hidden; }
 
       .splash-screen {
