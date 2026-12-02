@@ -16,6 +16,13 @@ import { SITE } from './site.js';
 import { MiniMap } from './minimap.js';
 import { onSplashDone } from './splash/SplashProvider.js';
 import { createIntroVideo } from './intro-video.js';
+import { createGuide } from './guide.js';
+import { createCinema } from './cinema.js';
+import { initUiScale, uiScale } from './ui-scale.js';
+
+// Interface scale for this screen size (big monitors / short laptop windows), set before any UI is built
+const uiScaling = initUiScale();
+import quipMark from './quip-mark.png';
 import instructionImage from './instruction.png';
 
 // ---------------------------------------------------------------------------
@@ -135,7 +142,9 @@ markers.addEventListener('leave-marker', () => {
   minimap.setPreviewNode(null);
 });
 viewer.container.addEventListener('pointermove', (e) => {
-  walkCard.style.transform = `translate(${e.clientX + 16}px, ${e.clientY + 16}px)`;
+  // the card is zoomed by --ui, so its own px are scaled: divide to land at the cursor
+  const k = uiScale();
+  walkCard.style.transform = `translate(${e.clientX / k + 16}px, ${e.clientY / k + 16}px)`;
 });
 
 // ---------------------------------------------------------------------------
@@ -242,6 +251,7 @@ viewer.addEventListener('position-updated', ({ position }) => {
   minimap.setHeading(position.yaw);
 });
 const syncFov = () => minimap.setFov(viewer.state.hFov);
+uiScaling.onChange(() => minimap.refreshScale());
 viewer.addEventListener('zoom-updated', syncFov);
 viewer.addEventListener('size-updated', syncFov);
 
@@ -303,7 +313,7 @@ const ambientMusic = (() => {
       if (!positioned) toStart();
       await audio.play();
       started = true;
-      fadeTo(MUSIC_VOLUME, fadeMs);
+      fadeTo(boosted ? MUSIC_CINEMA_VOLUME : MUSIC_VOLUME, fadeMs);
     } catch {
       // not allowed yet (no user gesture) -> the next click/tap starts it
     }
@@ -331,8 +341,17 @@ const ambientMusic = (() => {
     else play(2000);
   });
 
+  const MUSIC_CINEMA_VOLUME = 0.32; // swells during the cinematic tour
+  let boosted = false;
+
   return {
     tryStart: () => (started ? Promise.resolve() : play()),
+    /** louder while the cinematic tour plays, back to the calm level after */
+    boost: (on) => {
+      boosted = on;
+      if (!started || muted || document.hidden) return;
+      fadeTo(on ? MUSIC_CINEMA_VOLUME : MUSIC_VOLUME, on ? 2500 : 1800);
+    },
     isMuted: () => muted,
     toggle: () => {
       muted = !muted;
@@ -353,6 +372,10 @@ const MENU_ICONS = {
   fsEnter: `<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>`,
   fsExit: `<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>`,
   guide: `<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2.2-2.3 3.7"/><circle cx="12" cy="17" r="0.6" fill="currentColor"/>`,
+  // speech bubble with an AI sparkle (smart guide)
+  chatOn: `<path d="M6 4.5h12A2.5 2.5 0 0 1 20.5 7v8a2.5 2.5 0 0 1-2.5 2.5h-6.6L7.2 20.6a.5.5 0 0 1-.8-.4v-2.7H6A2.5 2.5 0 0 1 3.5 15V7A2.5 2.5 0 0 1 6 4.5Z"/><path d="M12 7.4c.3 1.6 1 2.3 2.6 2.6-1.6.3-2.3 1-2.6 2.6-.3-1.6-1-2.3-2.6-2.6 1.6-.3 2.3-1 2.6-2.6Z" fill="currentColor" stroke-width="1"/><circle cx="15.6" cy="13.4" r=".9" fill="currentColor" stroke="none"/>`,
+  chatOff: `<path d="M6 4.5h12A2.5 2.5 0 0 1 20.5 7v8a2.5 2.5 0 0 1-2.5 2.5h-6.6L7.2 20.6a.5.5 0 0 1-.8-.4v-2.7H6A2.5 2.5 0 0 1 3.5 15V7A2.5 2.5 0 0 1 6 4.5Z"/><path d="M3 3l18 18"/>`,
+  cinema: `<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.2v5.6l4.6-2.8z" fill="currentColor"/>`,
   website: `<circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>`,
 };
 
@@ -365,6 +388,8 @@ if (guideImage) guideImage.src = instructionImage;
 let menuOpen = false;
 let spotsHidden = false;
 let mapHidden = false;
+let chatHidden = false;
+let closeChat = () => {}; // set once the guide exists (section 6)
 let guideOpen = false;
 
 function setGuideOpen(open) {
@@ -384,25 +409,30 @@ guideModal?.querySelectorAll('[data-guide-close]').forEach((el) =>
 );
 
 const MENU_ITEMS = [
+  { id: 'cinema', label: 'Cinematic tour', icon: MENU_ICONS.cinema },
   { id: 'music', label: 'Mute music', icon: MENU_ICONS.musicOn },
   { id: 'spots', label: 'Hide spots', icon: MENU_ICONS.spotsOn },
   { id: 'map', label: 'Hide map', icon: MENU_ICONS.mapOn },
+  { id: 'chat', label: 'Hide guide', icon: MENU_ICONS.chatOn },
   { id: 'fullscreen', label: 'Fullscreen', icon: MENU_ICONS.fsEnter },
   { id: 'guide', label: 'Instructions', icon: MENU_ICONS.guide },
-  { id: 'website', label: 'Quip Website', icon: MENU_ICONS.website, href: 'https://quipinnovate.com/' },
+  { id: 'website', label: 'Quip Website', img: quipMark, href: 'https://quipinnovate.com/' },
 ];
 
 if (fabList) {
   fabList.style.setProperty('--total', String(MENU_ITEMS.length));
+  // an item with `img` (the QUIP logo) gets the blue brand bubble instead of a line icon
+  const itemInner = (item) => `
+           ${item.img
+             ? `<img class="fab-menu__logo" src="${item.img}" alt="" width="192" height="192" draggable="false" />`
+             : `<svg viewBox="0 0 24 24" aria-hidden="true">${item.icon}</svg>`}
+           <span class="fab-menu__tip">${escapeHtml(item.label)}</span>`;
+  const itemClass = (item) => `fab-menu__item${item.img ? ' fab-menu__item--brand' : ''}`;
   fabList.innerHTML = MENU_ITEMS.map((item, i) =>
     item.href
-      ? `<a class="fab-menu__item" data-menu-id="${item.id}" href="${item.href}" target="_blank" rel="noopener noreferrer" role="menuitem" aria-label="${escapeHtml(item.label)}" style="--i:${i}">
-           <svg viewBox="0 0 24 24" aria-hidden="true">${item.icon}</svg>
-           <span class="fab-menu__tip">${escapeHtml(item.label)}</span>
+      ? `<a class="${itemClass(item)}" data-menu-id="${item.id}" href="${item.href}" target="_blank" rel="noopener noreferrer" role="menuitem" aria-label="${escapeHtml(item.label)}" style="--i:${i}">${itemInner(item)}
          </a>`
-      : `<button class="fab-menu__item" type="button" data-menu-id="${item.id}" role="menuitem" aria-label="${escapeHtml(item.label)}" style="--i:${i}">
-           <svg viewBox="0 0 24 24" aria-hidden="true">${item.icon}</svg>
-           <span class="fab-menu__tip">${escapeHtml(item.label)}</span>
+      : `<button class="${itemClass(item)}" type="button" data-menu-id="${item.id}" role="menuitem" aria-label="${escapeHtml(item.label)}" style="--i:${i}">${itemInner(item)}
          </button>`
   ).join('');
 }
@@ -443,19 +473,40 @@ fabList?.addEventListener('click', (e) => {
       active: spotsHidden,
     });
   } else if (id === 'map') {
-    mapHidden = !mapHidden;
-    if (mapHidden && minimap.expanded) minimap.setExpanded(false);
-    document.body.classList.toggle('map-hidden', mapHidden);
-    updateMenuItem('map', {
-      icon: mapHidden ? MENU_ICONS.mapOff : MENU_ICONS.mapOn,
-      label: mapHidden ? 'Show map' : 'Hide map',
-      active: mapHidden,
+    setMapHidden(!mapHidden);
+  } else if (id === 'chat') {
+    chatHidden = !chatHidden;
+    if (chatHidden) guide.setOpen(false);
+    document.body.classList.toggle('chat-hidden', chatHidden);
+    updateMenuItem('chat', {
+      icon: chatHidden ? MENU_ICONS.chatOff : MENU_ICONS.chatOn,
+      label: chatHidden ? 'Show guide' : 'Hide guide',
+      active: chatHidden,
     });
   } else if (id === 'fullscreen') {
     viewer.toggleFullscreen();
   } else if (id === 'guide') {
     setGuideOpen(true);
+  } else if (id === 'cinema') {
+    startCinema();
   }
+});
+
+// Phones: full screen shows only the 360° view (the tour controls stay outside it),
+// so an "Exit full screen" button lives inside the view itself. Works for real
+// full screen (Android) and PSV's emulated one (iPhone). Hidden on desktop by CSS.
+const fsExit = document.createElement('button');
+fsExit.type = 'button';
+fsExit.className = 'fs-exit';
+fsExit.setAttribute('aria-label', 'Exit full screen');
+fsExit.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${MENU_ICONS.fsExit}</svg><span>Exit full screen</span>`;
+viewer.parent.appendChild(fsExit);
+fsExit.addEventListener('click', (e) => {
+  e.stopPropagation();
+  viewer.exitFullscreen();
+});
+viewer.addEventListener('fullscreen', () => {
+  fsExit.classList.toggle('is-visible', viewer.isFullscreenEnabled());
 });
 
 document.addEventListener('fullscreenchange', () => {
@@ -467,6 +518,22 @@ document.addEventListener('fullscreenchange', () => {
   });
 });
 
+function setMapHidden(hidden) {
+  mapHidden = hidden;
+  if (mapHidden && minimap.expanded) minimap.setExpanded(false);
+  document.body.classList.toggle('map-hidden', mapHidden);
+  updateMenuItem('map', {
+    icon: mapHidden ? MENU_ICONS.mapOff : MENU_ICONS.mapOn,
+    label: mapHidden ? 'Show map' : 'Hide map',
+    active: mapHidden,
+  });
+}
+
+// Phones: start with the floor plan hidden (it covers too much of a small screen);
+// the visitor can show it from the menu ("Show map"). Desktop is unchanged.
+const IS_PHONE = window.matchMedia('(max-width: 640px)').matches;
+if (IS_PHONE) setMapHidden(true);
+
 function setMenuOpen(open) {
   if (!fabMenu || menuOpen === open) return;
   menuOpen = open;
@@ -474,6 +541,7 @@ function setMenuOpen(open) {
   fabBtn?.setAttribute('aria-expanded', String(open));
   fabBtn?.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
   fabList?.setAttribute('aria-hidden', String(!open));
+  if (open) closeChat(); // the chat panel would cover the menu column
   if (open) autoRotate.pause(0);
   else autoRotate.scheduleResume(1500);
 }
@@ -527,6 +595,7 @@ const AUTO_ROTATE_IDLE_MS = 4000;
 const AUTO_ROTATE_ARRIVE_MS = 1600;
 
 let galleryOpen = false;
+let cinemaOn = false;
 const autoRotate = (() => {
   let enabled = false;
   let active = false;
@@ -539,6 +608,7 @@ const autoRotate = (() => {
     enabled &&
     !REDUCED_MOTION &&
     !introActive &&
+    !cinemaOn &&
     !walking &&
     !galleryOpen &&
     !menuOpen &&
@@ -797,10 +867,74 @@ if (galleryTrack) {
 }
 
 // ---------------------------------------------------------------------------
-// 6. Keyboard shortcuts
+// 6. AI guide (bottom-right): chats via /api/guide and can walk the visitor
+//    to any viewpoint, then turn to face a feature there
+// ---------------------------------------------------------------------------
+const poiById = new Map(POIS.map((p) => [p.id, p]));
+async function guideNavigate(action) {
+  if (action.cinema) {
+    setTimeout(startCinema, 900); // let the visitor read the reply first
+    return;
+  }
+  const { node: nodeId, feature: featureId } = action;
+  if (!nodeById.has(nodeId)) return;
+  autoRotate.pause(0);
+  if (tour.getCurrentNode()?.id !== nodeId) await walkTo(nodeId);
+  if (featureId && poiById.has(featureId) && tour.getCurrentNode()?.id === nodeId) {
+    autoRotate.pause(0);
+    try {
+      await markers.gotoMarker(featureId, '5rpm');
+    } catch {
+      // marker hidden or animation interrupted by the visitor
+    }
+  }
+  autoRotate.pause(12000); // let them look at what the guide is talking about
+}
+
+const guide = createGuide({
+  getCurrentNodeId: () => tour.getCurrentNode()?.id,
+  nodeName: (id) => nodeById.get(id)?.name ?? id,
+  featureName: (id) => poiById.get(id)?.name ?? id,
+  navigate: guideNavigate,
+});
+closeChat = () => guide.setOpen(false);
+
+// Cinematic tour: the building as a short film (started by "Surprise me" or the menu)
+const cinema = createCinema({
+  viewer,
+  tour,
+  nodes: NODES,
+  pois: POIS,
+  walkTo,
+  buildingName: TOUR.title,
+  onStart: () => {
+    cinemaOn = true;
+    autoRotate.pause(0);
+    guide.setOpen(false);
+    setMenuOpen(false);
+    setGuideOpen(false);
+    minimap.setExpanded(false);
+    gallery.hide();
+    walkCard.classList.remove('visible');
+    ambientMusic.tryStart().then(() => ambientMusic.boost(true));
+  },
+  onEnd: () => {
+    cinemaOn = false;
+    ambientMusic.boost(false);
+    showLocationBanner();
+    autoRotate.scheduleResume(2500);
+  },
+});
+function startCinema() {
+  if (introActive || cinema.isActive()) return;
+  cinema.start();
+}
+
+// ---------------------------------------------------------------------------
+// 7. Keyboard shortcuts
 // ---------------------------------------------------------------------------
 window.addEventListener('keydown', (e) => {
-  if (e.target.closest('input, textarea')) return;
+  if (cinemaOn || e.target.closest('input, textarea')) return;
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '+', '-', '='].includes(e.key)) {
     autoRotate.pause(AUTO_ROTATE_IDLE_MS);
   }
@@ -819,4 +953,4 @@ window.addEventListener('keydown', (e) => {
 });
 
 // handy for debugging in the browser console
-window.tourApp = { viewer, tour, minimap, walkTo };
+window.tourApp = { viewer, tour, minimap, walkTo, guide, cinema };

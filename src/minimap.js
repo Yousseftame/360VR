@@ -294,8 +294,10 @@ export class MiniMap {
     if (!last.width || !last.height || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     // Invert + Play: start from the old rectangle, glide to the new one
-    const dx = first.left - last.left;
-    const dy = first.top - last.top;
+    // (the card may be zoomed by the UI scale: its own px are zoomed too)
+    const z = this._zoom();
+    const dx = (first.left - last.left) / z;
+    const dy = (first.top - last.top) / z;
     const sx = first.width / last.width;
     const sy = first.height / last.height;
     card.classList.add('is-animating');
@@ -802,10 +804,23 @@ export class MiniMap {
     this.el.canvas.style.cursor = 'pointer';
     if (e) {
       const rootRect = this.root.getBoundingClientRect();
-      tip.style.left = `${e.clientX - rootRect.left + 14}px`;
-      tip.style.top = `${e.clientY - rootRect.top + 14}px`;
+      const z = this._zoom();
+      tip.style.left = `${(e.clientX - rootRect.left) / z + 14}px`;
+      tip.style.top = `${(e.clientY - rootRect.top) / z + 14}px`;
     }
     tip.classList.add('visible');
+  }
+
+  /** CSS zoom applied to the card by the UI scale (1 when not scaled) */
+  _zoom() {
+    const z = parseFloat(getComputedStyle(this.root).zoom);
+    return Number.isFinite(z) && z > 0 ? z : 1;
+  }
+
+  /** The UI scale changed: re-render the map at the new on-screen resolution */
+  refreshScale() {
+    this._w = this._h = 0;
+    this._resize();
   }
 
   _resize() {
@@ -816,6 +831,8 @@ export class MiniMap {
     if (w === this._w && h === this._h) return;
     this._w = w;
     this._h = h;
+    // render at the real on-screen size (zoomed card) so the map stays sharp on big screens
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio * this._zoom(), 3));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
