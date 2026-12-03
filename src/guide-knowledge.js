@@ -28,6 +28,7 @@ export const ALIASES = {
   banquet: ['banquet hall', 'banquet', 'festival hall', 'ballroom', 'reception hall', 'party', 'festsaal', 'قاعة الحفلات', 'قاعة الاحتفالات'],
   banquetEast: ['gallery end', 'balcony', 'under the balcony', 'balkon', 'شرفة', 'بلكونة'],
   banquetStage: ['velvet curtains', 'curtains', 'concert', 'concerts', 'buhne', 'مسرح', 'المسرح'],
+  debatingChamber: ['debating chamber', 'scottish parliament', 'holyrood', 'edinburgh', 'scotland', '360 video', '360° video', '360 degree video', 'presenter', 'sign language', 'bsl', 'special scene', 'guest scene', 'plenarsaal', 'فيديو', 'الفيديو', 'البرلمان الاسكتلندي'],
   cityCouncil: ['city council chamber', 'city council', 'council meets', 'where the council meets', 'councillors', 'parliament', 'ratsplenarsaal', 'stadtrat', 'مجلس المدينة', 'البلدية'],
 
   // ------------------------------------------------------------------ features
@@ -37,6 +38,7 @@ export const ALIASES = {
   'poi-coffers': ['coffered ceiling', 'gilded ceiling', 'golden ceiling', 'gold ceiling', 'ceiling', 'most beautiful ceiling', 'most impressive ceiling', 'kassettendecke', 'سقف', 'السقف'],
   'poi-vaults': ['vaults', 'vaulted', 'vaulted hall', 'cross vaults', 'arches', 'gewolbe', 'اقواس', 'الاقواس'],
   'poi-stage': ['stage', 'the stage'],
+  'poi-holyrood': ['oak beams', 'oak roof', 'roof beams', 'hemicycle'],
   'poi-presidium': ['presidium', 'speaker', 'podium', 'lectern', 'where the mayor sits', 'mayor', 'oberburgermeister', 'المنصة'],
 };
 
@@ -72,6 +74,13 @@ export const FAQ = [
     answer:
       'I’m the tour guide of this QUIP 360° virtual tour. Ask me about any room, or tell me where you want to go and I’ll walk you there.',
     suggestions: ['Surprise me', 'What can you do?'],
+  },
+  {
+    keys: ['video scene', 'is there a video', 'any video', 'watch a video', 'real person', 'who is talking', 'who is speaking', 'video credit'],
+    answer:
+      'Yes — the Debating Chamber viewpoint is a real 360° video: a guide presents the Scottish Parliament’s Debating Chamber in Edinburgh, with a British Sign Language interpreter. You can look around while it plays. Video by The Scottish Parliament, CC BY 3.0.',
+    go: { node: 'debatingChamber' },
+    suggestions: ['Surprise me', 'Take me to the City Council Chamber'],
   },
   {
     keys: ['photos', 'photographer', 'credits', 'license', 'copyright'],

@@ -19,6 +19,7 @@ import { createIntroVideo } from './intro-video.js';
 import { createGuide } from './guide.js';
 import { createCinema } from './cinema.js';
 import { createProgress } from './progress.js';
+import { createVideoScene } from './video-scene.js';
 import { initUiScale, uiScale } from './ui-scale.js';
 
 // Interface scale for this screen size (big monitors / short laptop windows), set before any UI is built
@@ -314,7 +315,7 @@ const ambientMusic = (() => {
       if (!positioned) toStart();
       await audio.play();
       started = true;
-      fadeTo(boosted ? MUSIC_CINEMA_VOLUME : MUSIC_VOLUME, fadeMs);
+      fadeTo(level(), fadeMs);
     } catch {
       // not allowed yet (no user gesture) -> the next click/tap starts it
     }
@@ -344,6 +345,8 @@ const ambientMusic = (() => {
 
   const MUSIC_CINEMA_VOLUME = 0.32; // swells during the cinematic tour
   let boosted = false;
+  let ducked = false; // silent while a 360° video scene plays with sound
+  const level = () => (ducked ? 0 : boosted ? MUSIC_CINEMA_VOLUME : MUSIC_VOLUME);
 
   return {
     tryStart: () => (started ? Promise.resolve() : play()),
@@ -351,7 +354,14 @@ const ambientMusic = (() => {
     boost: (on) => {
       boosted = on;
       if (!started || muted || document.hidden) return;
-      fadeTo(on ? MUSIC_CINEMA_VOLUME : MUSIC_VOLUME, on ? 2500 : 1800);
+      fadeTo(level(), on ? 2500 : 1800);
+    },
+    /** fades out under a 360° video's own sound, and back in after */
+    duck: (on) => {
+      if (ducked === on) return;
+      ducked = on;
+      if (!started || muted || document.hidden) return;
+      fadeTo(level(), on ? 600 : 2200);
     },
     isMuted: () => muted,
     toggle: () => {
@@ -616,6 +626,7 @@ const AUTO_ROTATE_ARRIVE_MS = 1600;
 let galleryOpen = false;
 let cinemaOn = false;
 let progressComparing = () => false; // set once the timeline exists (section 6)
+let videoPlaying = () => false; // set once the 360° video scene exists (section 6)
 const autoRotate = (() => {
   let enabled = false;
   let active = false;
@@ -630,6 +641,7 @@ const autoRotate = (() => {
     !introActive &&
     !cinemaOn &&
     !progressComparing() &&
+    !videoPlaying() &&
     !walking &&
     !galleryOpen &&
     !menuOpen &&
@@ -942,6 +954,20 @@ const progress = createProgress({
 });
 progressComparing = () => progress.isComparing();
 
+// 360° video scene (the "Debating Chamber" viewpoint): plays the video on the sphere,
+// quiets the piano while it speaks, and holds the auto-rotate so the guide stays in view
+const videoScene = createVideoScene({
+  viewer,
+  tour,
+  nodes: NODES,
+  onSound: (on) => ambientMusic.duck(on),
+  onChange: () => {
+    if (videoScene?.isPlaying()) autoRotate.pause(0);
+    else autoRotate.scheduleResume(AUTO_ROTATE_IDLE_MS);
+  },
+});
+videoPlaying = () => videoScene.isPlaying();
+
 // Cinematic tour: the building as a short film (started by "Surprise me" or the menu)
 const cinema = createCinema({
   viewer,
@@ -952,6 +978,7 @@ const cinema = createCinema({
   buildingName: TOUR.title,
   onStart: () => {
     progress.close();
+    videoScene.pause();
     cinemaOn = true;
     autoRotate.pause(0);
     guide.setOpen(false);
@@ -998,4 +1025,4 @@ window.addEventListener('keydown', (e) => {
 });
 
 // handy for debugging in the browser console
-window.tourApp = { viewer, tour, minimap, walkTo, guide, cinema, progress };
+window.tourApp = { viewer, tour, minimap, walkTo, guide, cinema, progress, videoScene };

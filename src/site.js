@@ -4,6 +4,11 @@
  * 17 connected REAL 360° photographs by Joachim Köhler (2025), Wikimedia Commons,
  * CC BY-SA 4.0. Two floors joined by the grand staircase.
  *
+ * Plus one special VIDEO scene (node `debatingChamber`): a real 360° video in which a
+ * guide presents the Debating Chamber of the Scottish Parliament (with a BSL
+ * interpreter). It sits in a small "video annex" east of the City Council Chamber.
+ * Published by The Scottish Parliament, CC BY 3.0 (see `video.credit` below).
+ *
  * Units: meters. x = along the halls (west -> east), y = across (south -> north),
  * z = height. The layout was reconstructed from what the photographs show
  * (where each hall runs, which side the windows / arcades / doors are on).
@@ -19,9 +24,20 @@
 const G = 0; // ground floor elevation
 const U = 7.2; // main (upper) floor elevation
 
+/** Desks on concentric arcs opening east toward (cx, cy), for the video annex floor plan */
+const hemicycle = (cx, cy, radii, count) =>
+  radii.flatMap((r) =>
+    Array.from({ length: count }, (_, i) => {
+      const a = (Math.PI * (0.62 + (0.76 * i) / (count - 1))); // west-facing arc
+      const x = cx + Math.cos(a) * r;
+      const y = cy + Math.sin(a) * r * 0.85;
+      return [x - 0.7, y - 0.45, x + 0.7, y + 0.45, 0.75, 'wood'];
+    })
+  );
+
 export const SITE = {
   title: 'Leipzig New Town Hall',
-  subtitle: '17-Point 360° Heritage Tour',
+  subtitle: '18-Point 360° Heritage Tour',
   startNodeId: 'porch',
   showCompass: false, // plan directions, not true geographic north
 
@@ -32,7 +48,7 @@ export const SITE = {
       { id: 1, name: 'Main floor', label: 'Main', short: '1', z: U },
     ],
     // building outline used to frame the map camera
-    bounds: { minX: -9, maxX: 84, minY: -17, maxY: 25 },
+    bounds: { minX: -9, maxX: 104, minY: -17, maxY: 25 },
   },
 
   nodes: [
@@ -138,8 +154,28 @@ export const SITE = {
     {
       id: 'cityCouncil', name: 'City Council Chamber', photo: 23, floor: 1,
       x: 61.5, y: -7, z: U, pan: 90,
-      links: ['vestibule'],
+      links: ['vestibule', 'debatingChamber'],
       description: 'Where Leipzig’s city council meets today.',
+    },
+    // ------------------------------------------------- special scene: 360° video
+    {
+      id: 'debatingChamber', name: 'Debating Chamber — 360° Video', floor: 1,
+      x: 95.5, y: -7, z: U, pan: 90,
+      links: ['cityCouncil'],
+      description: 'Guest scene: a guide presents the Scottish Parliament’s Debating Chamber in a 360° video.',
+      // the still panorama (public/panos/debatingChamber.jpg) shows until the video plays
+      video: {
+        src: '/video/debating-chamber-360.webm',
+        layout: 'eac', // YouTube 3x2 equi-angular cubemap, converted on the GPU (src/video-scene.js)
+        startAt: 7.3, // skip the white logo intro: the room and the guide's first words
+        lookAt: { yaw: -30, pitch: -5 }, // between the guide and the interpreter (turned to on arrival)
+        lookAtNarrow: { yaw: -56, pitch: -5 }, // the speaking guide, on narrow (portrait) screens
+        title: 'Inside the Debating Chamber',
+        credit: '360° video: The Scottish Parliament',
+        license: 'CC BY 3.0',
+        licenseUrl: 'https://creativecommons.org/licenses/by/3.0/',
+        sourceUrl: 'https://commons.wikimedia.org/wiki/File:Immersive_Tour-_The_Debating_Chamber_at_the_Scottish_Parliament_(BSL).webm',
+      },
     },
   ],
 
@@ -203,6 +239,19 @@ export const SITE = {
         <p>The modern chamber of Leipzig’s city council, with public galleries
         along both sides.</p>`,
     },
+    {
+      id: 'poi-holyrood', node: 'debatingChamber', yaw: 24, pitch: 56, mapDistance: 4,
+      name: 'The Debating Chamber',
+      description: `
+        <h2>The Debating Chamber</h2>
+        <p>A guest scene from Edinburgh: in this 360° video a guide takes you onto the
+        floor of the Scottish Parliament’s Debating Chamber, where its members debate
+        and pass laws, with a British Sign Language interpreter beside him.</p>
+        <p>The hemicycle of oak and sycamore desks sits under a roof of laminated oak
+        beams held together by stainless-steel joints.</p>
+        <p class="poi-credit">360° video: <a href="https://commons.wikimedia.org/wiki/File:Immersive_Tour-_The_Debating_Chamber_at_the_Scottish_Parliament_(BSL).webm" target="_blank" rel="noopener noreferrer">The Scottish Parliament</a>,
+        <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a></p>`,
+    },
   ],
 
   /**
@@ -259,6 +308,8 @@ export const SITE = {
         [2, -11, 20, 0, 'parquet'],       // historic council chamber
         [24, -15, 50, 0, 'parquet'],      // banquet hall
         [57, -16, 83, 2, 'carpetGrey'],   // city council chamber
+        [83, -8.2, 86, -5.8, 'marble'],   // passage to the video annex
+        [86, -15, 103, 1, 'parquet'],     // video annex: Debating Chamber (360° video)
       ],
       walls: [
         // upper hall
@@ -275,13 +326,17 @@ export const SITE = {
         // banquet hall
         [24, -15, 50, -15], [24, -15, 24, 0], [50, -15, 50, 0], [24, 0, 35.5, 0], [37.5, 0, 50, 0],
         // city council chamber
-        [57, -16, 83, -16], [57, -16, 57, 2], [83, -16, 83, 2], [57, 2, 59.4, 2], [61.4, 2, 83, 2],
+        [57, -16, 83, -16], [57, -16, 57, 2], [83, -16, 83, -8.2], [83, -5.8, 83, 2], [57, 2, 59.4, 2], [61.4, 2, 83, 2],
+        // passage + video annex
+        [83, -8.2, 86, -8.2, 0.4], [83, -5.8, 86, -5.8, 0.4],
+        [86, -15, 103, -15], [86, 1, 103, 1], [103, -15, 103, 1], [86, -15, 86, -8.2], [86, -5.8, 86, 1],
       ],
       windows: [
         ...[16, 21, 26, 31, 36, 41, 46, 51].map((x) => [x, 12, x + 3, 12]),
         [3.5, -11, 6, -11], [7, -11, 9.5, -11], [10.5, -11, 13, -11], [14, -11, 16.5, -11], [17.5, -11, 19, -11],
         [30, -15, 33.5, -15], [36, -15, 39.5, -15], [42, -15, 45.5, -15],
         [83, -12, 83, -9], [83, -5, 83, -2],
+        [89, -15, 93, -15], [96, -15, 100, -15], [89, 1, 93, 1], [96, 1, 100, 1],
       ],
       piers: [
         ...[-5, 0, 5, 14, 19, 24, 29, 34, 39, 44, 49, 54].map((x) => [x, 4, 0.9]),
@@ -307,6 +362,9 @@ export const SITE = {
           [x, -10.5, x + 2.4, -9.6, 0.75, 'wood'],
           [x, -4.4, x + 2.4, -3.5, 0.75, 'wood'],
         ]),
+        // video annex: presiding desk to the east, a hemicycle of desks facing it
+        [99.5, -9, 100.7, -5, 0.9, 'wood'],
+        ...hemicycle(99.5, -7, [6.5, 9], 7),
       ],
     },
   },
